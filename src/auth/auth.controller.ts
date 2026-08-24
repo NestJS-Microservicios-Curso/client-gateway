@@ -1,15 +1,20 @@
 import {
   Body,
   Controller,
+  Get,
   HttpCode,
   HttpStatus,
   Inject,
   Post,
+  UseGuards,
 } from '@nestjs/common';
 import { NATS_SERVICE } from '../config';
 import { ClientProxy, RpcException } from '@nestjs/microservices';
 import { catchError } from 'rxjs';
 import { LoginUserDto, RegisterUserDto } from './dto';
+import { AuthGuard } from './guards/auth.guard';
+import { Token, User } from './decorators';
+import type { CurrentUser } from './interfaces/current-user.interface';
 
 @Controller('auth')
 export class AuthController {
@@ -37,13 +42,13 @@ export class AuthController {
     );
   }
 
-  @Post('verify')
+  @UseGuards(AuthGuard)
+  @Get('verify')
   @HttpCode(HttpStatus.OK)
-  verifyToken(@Body() verifyDto: any) {
-    return this.client.send('auth.verify.token', verifyDto).pipe(
-      catchError((error) => {
-        throw new RpcException(error as object);
-      }),
-    );
+  verifyToken(@User() user: CurrentUser, @Token() token: string) {
+    return {
+      user,
+      token,
+    };
   }
 }
